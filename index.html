@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusMarket - Modular Full-Stack Storefront</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass-ui { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.05); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- Primary Navigation Engine Context Wrapper -->
+    <header class="sticky top-0 z-40 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-8">
+                <div class="flex items-center space-x-2 font-black tracking-tight text-xl cursor-pointer" onclick="navigate('store')">
+                    <div class="bg-cyan-400 text-slate-950 px-2 py-0.5 rounded">NX</div>
+                    <span>NexusMarket</span>
+                </div>
+                <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-400">
+                    <button onclick="navigate('store')" class="hover:text-cyan-400 transition-colors">Products</button>
+                    <button id="nav-admin-link" onclick="navigate('admin')" class="hover:text-cyan-400 transition-colors hidden text-purple-400">Admin Console</button>
+                </nav>
+            </div>
+            
+            <div class="flex items-center space-x-4 text-sm font-semibold">
+                <button onclick="openCartView()" class="relative p-2 bg-slate-900 rounded-xl hover:text-cyan-400 border border-slate-800 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                    <span id="cart-counter" class="absolute -top-1.5 -right-1.5 bg-cyan-400 text-slate-950 rounded-full font-bold text-[10px] w-5 h-5 flex items-center justify-center shadow">0</span>
+                </button>
+                <div id="auth-nav-block">
+                    <button onclick="openAuthModal()" class="px-4 py-2 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl transition-all">Sign In</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container Space Router -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-6">
+        
+        <!-- UI VIEW 1: PRODUCT LISTINGS ARCHITECTURE CONTAINER -->
+        <div id="view-store" class="space-y-6">
+            <div class="flex justify-between items-center border-b border-slate-900 pb-4">
+                <h2 class="text-xl font-bold tracking-tight">Curated Electronics Inventory</h2>
+            </div>
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+
+        <!-- UI VIEW 2: PRODUCT EXTENDED DETAIL VIEW MATRIX -->
+        <div id="view-detail" class="hidden glass-ui p-6 md:p-8 rounded-3xl max-w-4xl mx-auto">
+            <button onclick="navigate('store')" class="text-xs font-bold text-cyan-400 flex items-center space-x-1 hover:underline mb-6">← Back to Showcase Directory</button>
+            <div id="detail-pane" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div>
+        </div>
+
+        <!-- UI VIEW 3: ADMINISTRATOR ENTERPRISE MANAGEMENT PANEL -->
+        <div id="view-admin" class="hidden space-y-8">
+            <div class="flex justify-between items-center border-b border-slate-900 pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-purple-400 tracking-tight">Admin Catalog Management Workspace</h2>
+                    <p class="text-xs text-slate-500 mt-1">Direct pipeline controls over core product structures metrics logs.</p>
+                </div>
+                <button onclick="openInventoryEditor()" class="px-4 py-2 bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-sm rounded-xl transition-colors">Add Product Entry</button>
+            </div>
+            <div class="overflow-x-auto glass-ui rounded-2xl">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900/50 border-b border-slate-900 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                            <th class="p-4">Item Catalog Detail</th>
+                            <th class="p-4">Price</th>
+                            <th class="p-4">Stock Levels</th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table-body" class="text-sm divide-y divide-slate-900"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- SLIDEOUT SLIDE MODULE CONTAINER SIDEBAR: SHOPPING CART SLIDER -->
+    <div id="sidebar-cart" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden z-50 flex justify-end">
+        <div class="w-full max-w-md bg-slate-900 border-l border-slate-800 p-6 flex flex-col justify-between shadow-2xl h-full">
+            <div>
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4 mb-4">
+                    <h3 class="font-bold text-lg flex items-center space-x-2"><span>Shopping Basket</span></h3>
+                    <button onclick="closeCartView()" class="text-slate-500 hover:text-white text-sm font-semibold">✕ Close</button>
+                </div>
+                <div id="cart-items-stack" class="space-y-4 max-h-[60vh] overflow-y-auto pr-2"></div>
+            </div>
+            <div class="border-t border-slate-800 pt-4 space-y-4">
+                <div class="flex justify-between font-bold text-base"><span>Estimated Total:</span><span id="cart-total-value" class="text-cyan-400">$0.00</span></div>
+                <button onclick="executeSecureCheckout()" class="w-full py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-sm rounded-xl transition-all shadow-lg shadow-cyan-400/5">Submit Order Payment Gateway</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI INPUT MODAL CONTAINER FRAME 1: SYSTEM AUTHENTICATION MODAL -->
+    <div id="modal-auth" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 p-6 rounded-2xl relative">
+            <h3 id="auth-modal-title" class="text-lg font-bold mb-4 text-cyan-400">Sign In Access</h3>
+            <form id="auth-form" class="space-y-4">
+                <input type="email" id="auth-email" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-cyan-400" placeholder="E-mail Address">
+                <input type="password" id="auth-password" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-cyan-400" placeholder="Secret Access Key">
+                <div id="auth-error-output" class="text-xs text-rose-400 hidden"></div>
+                <button type="submit" class="w-full py-2.5 bg-cyan-400 text-slate-950 font-bold text-sm rounded-xl">Confirm Authentication Context</button>
+            </form>
+            <p class="text-center text-xs text-slate-500 mt-4">Switch access profile parameters? <a href="#" onclick="toggleAuthMethod()" class="text-cyan-400 underline font-semibold">Toggle view</a></p>
+        </div>
+    </div>
+
+    <!-- UI INPUT MODAL CONTAINER FRAME 2: INVENTORY EDITOR CANVAS MODAL -->
+    <div id="modal-product-editor" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-slate-900 border border-slate-800 p-6 rounded-2xl flex flex-col space-y-4">
+            <h3 id="editor-title" class="text-lg font-bold text-purple-400">Inventory Product Parameters</h3>
+            <input type="text" id="edit-title" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none" placeholder="Product Title">
+            <div class="grid grid-cols-2 gap-4">
+                <input type="number" id="edit-price" step="0.01" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none" placeholder="Target Listing Price ($)">
+                <input type="number" id="edit-stock" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none" placeholder="Stock Units">
+            </div>
+            <input type="text" id="edit-category" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none" placeholder="Product Categorization">
+            <input type="url" id="edit-image" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none" placeholder="Visual Display Asset URL Image Link">
+            <textarea id="edit-description" rows="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none resize-none" placeholder="Detailed product specifications..."></textarea>
+            <div class="flex justify-end space-x-3 pt-2">
+                <button onclick="closeEditorModal()" class="px-4 py-2 bg-slate-800 rounded-xl text-sm font-semibold">Cancel</button>
+                <button onclick="saveInventoryProductItem()" class="px-4 py-2 bg-purple-500 text-slate-950 font-bold text-sm rounded-xl">Commit Catalog Array Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RUNTIME OPERATION CLIENT ENGINE SCRIPT ENGINE -->
+    <script>
+        let token = localStorage.getItem('nx_token') || '';
+        let userEmail = localStorage.getItem('nx_email') || '';
+        let userRole = localStorage.getItem('nx_role') || '';
+        
+        let localProducts = [];
+        let shoppingCart = JSON.parse(localStorage.getItem('nx_cart')) || [];
+        
+        let authSignInView = true;
+        let selectedProductEditTargetId = null;
+
+        // UI View Architecture Coordinator Routing Switches
+        function navigate(viewTarget) {
+            document.getElementById('view-store').classList.add('hidden');
+            document.getElementById('view-detail').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+            
+            document.getElementById(`view-${viewTarget}`).classList.remove('hidden');
+            if (viewTarget === 'store') loadStorefrontGrid();
+            if (viewTarget === 'admin') loadAdminWorkspaceInventoryLogs();
+        }
+
+        function openCartView() { document.getElementById('sidebar-cart').classList.remove('hidden'); renderCartItemsDOM(); }
+        function closeCartView() { document.getElementById('sidebar-cart').classList.add('hidden'); }
+        function openAuthModal() { authSignInView = true; document.getElementById('modal-auth').classList.remove('hidden'); }
+        function closeAuthModal() { document.getElementById('modal-auth').classList.add('hidden'); }
+        function closeEditorModal() { document.getElementById('modal-product-editor').classList.add('hidden'); }
+
+        function toggleAuthMethod() {
+            authSignInView = !authSignInView;
+            document.getElementById('auth-modal-title').textContent = authSignInView ? 'Sign In Access' : 'Register Profile';
+        }
+
+        // Authentication Middleware Engine Post mappings
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            const route = authSignInView ? '/api/auth/login' : '/api/auth/register';
+
+            try {
+                const res = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                token = data.token; userEmail = data.email; userRole = data.role;
+                localStorage.setItem('nx_token', token);
+                localStorage.setItem('nx_email', userEmail);
+                localStorage.setItem('nx_role', userRole);
+
+                closeAuthModal();
+                syncUserNavigationContext();
+            } catch (err) {
+                const out = document.getElementById('auth-error-output');
+                out.textContent = err.message; out.classList.remove('hidden');
+            }
+        });
+
+        function terminateSession() {
+            localStorage.clear(); token = ''; userEmail = ''; userRole = ''; shoppingCart = [];
+            syncUserNavigationContext();
+            updateCartIconTrackingStatus();
+            navigate('store');
+        }
+
+        function syncUserNavigationContext() {
+            const block = document.getElementById('auth-nav-block');
+            const adminLink = document.getElementById('nav-admin-link');
+            
+            if (token) {
+                block.innerHTML = `<div class="flex items-center space-x-3"><span class="text-xs font-medium text-slate-400">${userEmail}</span><button onclick="terminateSession()" class="text-xs text-rose-400 hover:underline">Sign Out</button></div>`;
+                userRole === 'admin' ? adminLink.classList.remove('hidden') : adminLink.classList.add('hidden');
+            } else {
+                block.innerHTML = `<button onclick="openAuthModal()" class="px-4 py-2 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl transition-all">Sign In</button>`;
+                adminLink.classList.add('hidden');
+            }
+        }
+
+        // Showcase Listing Rendering logic
+        async function loadStorefrontGrid() {
+            const grid = document.getElementById('product-grid');
+            try {
+                const res = await fetch('/api/products');
+                localProducts = await res.json();
+                grid.innerHTML = '';
+                
+                localProducts.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = 'glass-ui rounded-2xl overflow-hidden flex flex-col justify-between group cursor-pointer border border-slate-900 hover:border-slate-800 transition-all';
+                    card.innerHTML = `
+                        <div onclick="renderProductDetailPane('${p.id}')">
+                            <div class="aspect-video w-full bg-slate-900 overflow-hidden relative">
+                                <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                <span class="absolute top-3 left-3 bg-slate-950/80 backdrop-blur text-[10px] font-bold text-cyan-400 px-2 py-0.5 rounded-md uppercase tracking-wide">${p.category}</span>
+                            </div>
+                            <div class="p-5 space-y-2">
+                                <h4 class="font-bold text-base text-white line-clamp-1">${p.title}</h4>
+                                <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${p.description}</p>
+                            </div>
+                        </div>
+                        <div class="p-5 pt-0 flex items-center justify-between mt-auto">
+                            <span class="text-lg font-black tracking-tight text-white">$${p.price.toFixed(2)}</span>
+                            <button onclick="appendItemToCart('${p.id}')" class="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:bg-cyan-400 hover:text-slate-950 text-xs font-bold rounded-lg transition-all">Add to Basket</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function renderProductDetailPane(id) {
+            try {
+                const res = await fetch(`/api/products/${id}`);
+                const p = await res.json();
+                navigate('detail');
+                
+                const pane = document.getElementById('detail-pane');
+                pane.innerHTML = `
+                    <div class="rounded-2xl overflow-hidden bg-slate-900 aspect-square"><img src="${p.image}" class="w-full h-full object-cover"></div>
+                    <div class="flex flex-col justify-between space-y-6">
+                        <div class="space-y-4">
+                            <span class="text-[10px] font-bold text-cyan-400 px-2.5 py-1 bg-cyan-400/5 rounded-md border border-cyan-400/10 uppercase tracking-widest inline-block">${p.category}</span>
+                            <h2 class="text-2xl font-bold text-white tracking-tight">${p.title}</h2>
+                            <p class="text-sm text-slate-400 leading-relaxed">${p.description}</p>
+                            <div class="text-xs font-semibold text-slate-500">Inventory Allocation Availability: <span class="${p.stock > 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.stock} units left in stock</span></div>
+                        </div>
+                        <div class="pt-4 border-t border-slate-900 flex items-center justify-between">
+                            <span class="text-3xl font-black tracking-tight text-white">$${p.price.toFixed(2)}</span>
+                            <button onclick="appendItemToCart('${p.id}')" class="px-6 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold rounded-xl transition-all shadow-lg shadow-cyan-400/5">Secure Item Units</button>
+                        </div>
+                    </div>
+                `;
+            } catch (e) { console.error(e); }
+        }
+
+        // Cart Actions Array tracking mechanisms
+        function appendItemToCart(id) {
+            const p = localProducts.find(item => item.id === id);
+            if (!p) return;
+            
+            const cartMatch = shoppingCart.find(item => item.id === id);
+            if (cartMatch) {
+                if(cartMatch.quantity >= p.stock) return alert('Operational parameters limit: Maximum remaining stock inventory limits reached.');
+                cartMatch.quantity++;
+            } else {
+                shoppingCart.push({ id: p.id, title: p.title, price: p.price, quantity: 1, image: p.image });
+            }
+            saveCartStateRefreshDOM();
+        }
+
+        function mutateCartQty(id, delta) {
+            const item = shoppingCart.find(i => i.id === id);
+            if (!item) return;
+            const p = localProducts.find(prod => prod.id === id);
+
+            item.quantity += delta;
+            if (item.quantity > p.stock) { item.quantity = p.stock; alert('Inventory ceiling constraint reached.'); }
+            if (item.quantity <= 0) shoppingCart = shoppingCart.filter(i => i.id !== id);
+            
+            saveCartStateRefreshDOM();
+        }
+
+        function saveCartStateRefreshDOM() {
+            localStorage.setItem('nx_cart', JSON.stringify(shoppingCart));
+            updateCartIconTrackingStatus();
+            if(!document.getElementById('sidebar-cart').classList.contains('hidden')) renderCartItemsDOM();
+        }
+
+        function updateCartIconTrackingStatus() {
+            const count = shoppingCart.reduce((acc, i) => acc + i.quantity, 0);
+            document.getElementById('cart-counter').textContent = count;
+        }
+
+        function renderCartItemsDOM() {
+            const container = document.getElementById('cart-items-stack');
+            const totalDisplay = document.getElementById('cart-total-value');
+            container.innerHTML = '';
+            let grossVal = 0;
+
+            if (shoppingCart.length === 0) {
+                container.innerHTML = `<div class="text-center py-16 text-slate-600 text-xs font-medium">Your shopping cart basket is currently empty.</div>`;
+                totalDisplay.textContent = '$0.00';
+                return;
+            }
+
+            shoppingCart.forEach(i => {
+                grossVal += i.price * i.quantity;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-3 bg-slate-950/40 rounded-xl border border-slate-900/60';
+                row.innerHTML = `
+                    <div class="flex items-center space-x-3 max-w-[65%]">
+                        <div class="w-12 h-12 rounded-lg overflow-hidden bg-slate-900 flex-shrink-0"><img src="${i.image}" class="w-full h-full object-cover"></div>
+                        <div class="truncate"><p class="text-xs font-bold text-white truncate">${i.title}</p><p class="text-[10px] text-cyan-400 font-bold mt-0.5">$${i.price.toFixed(2)}</p></div>
+                    </div>
+                    <div class="flex items-center space-x-2.5">
+                        <button onclick="mutateCartQty('${i.id}', -1)" class="w-6 h-6 bg-slate-900 border border-slate-800 text-xs font-black flex items-center justify-center rounded hover:border-slate-700">-</button>
+                        <span class="text-xs font-bold w-4 text-center">${i.quantity}</span>
+                        <button onclick="mutateCartQty('${i.id}', 1)" class="w-6 h-6 bg-slate-900 border border-slate-800 text-xs font-black flex items-center justify-center rounded hover:border-slate-700">+</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            totalDisplay.textContent = `$${grossVal.toFixed(2)}`;
+        }
+
+        async function executeSecureCheckout() {
+            if (!token) return openAuthModal();
+            if (shoppingCart.length === 0) return alert('Transaction operation blocked: Shopping basket contains zero elements.');
+
+            try {
+                const res = await fetch('/api/checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ items: shoppingCart, paymentMethod: 'MOCK_STRIPE_PAYMENT_NONCE' })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                alert(`Mock Payment Gateway Status: CAPTURED\nOrder Processed Successfully!\nRecord ID: ${data.order.id}`);
+                shoppingCart = [];
+                saveCartStateRefreshDOM();
+                closeCartView();
+                navigate('store');
+            } catch (e) { alert(e.message); }
+        }
+
+        // Admin Console Business Logic Operations
+        async function loadAdminWorkspaceInventoryLogs() {
+            const body = document.getElementById('admin-table-body');
+            try {
+                const res = await fetch('/api/products');
+                localProducts = await res.json();
+                body.innerHTML = '';
+
+                localProducts.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-900/20 transition-colors';
+                    tr.innerHTML = `
+                        <td class="p-4 flex items-center space-x-3 max-w-xs">
+                            <div class="w-9 h-9 bg-slate-900 rounded-lg overflow-hidden flex-shrink-0"><img src="${p.image}" class="w-full h-full object-cover"></div>
+                            <div class="truncate"><p class="font-bold text-white truncate">${p.title}</p><p class="text-[10px] text-slate-500 uppercase font-semibold">${p.category}</p></div>
+                        </td>
+                        <td class="p-4 font-bold text-slate-300">$${p.price.toFixed(2)}</td>
+                        <td class="p-4"><span class="px-2 py-0.5 text-xs font-bold rounded-md ${p.stock <= 5 ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-slate-900 text-slate-400'}">${p.stock} units</span></td>
+                        <td class="p-4 text-right space-x-2">
+                            <button onclick="openInventoryEditor('${p.id}')" class="text-xs font-semibold text-purple-400 hover:underline">Edit</button>
+                            <button onclick="dropInventoryProductItem('${p.id}')" class="text-xs font-semibold text-rose-500 hover:underline">Delete</button>
+                        </td>
+                    `;
+                    body.appendChild(tr);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function openInventoryEditor(id = null) {
+            selectedProductEditTargetId = id;
+            document.getElementById('editor-title').textContent = id ? 'Modify Product Properties' : 'Create Inventory Entry';
+            
+            if (id) {
+                const match = localProducts.find(p => p.id === id);
+                document.getElementById('edit-title').value = match.title;
+                document.getElementById('edit-price').value = match.price;
+                document.getElementById('edit-stock').value = match.stock;
+                document.getElementById('edit-category').value = match.category;
+                document.getElementById('edit-image').value = match.image;
+                document.getElementById('edit-description').value = match.description;
+            } else {
+                document.getElementById('edit-title').value = '';
+                document.getElementById('edit-price').value = '';
+                document.getElementById('edit-stock').value = '';
+                document.getElementById('edit-category').value = '';
+                document.getElementById('edit-image').value = '';
+                document.getElementById('edit-description').value = '';
+            }
+            document.getElementById('modal-product-editor').classList.remove('hidden');
+        }
+
+        async function saveInventoryProductItem() {
+            const payload = {
+                title: document.getElementById('edit-title').value.trim(),
+                price: document.getElementById('edit-price').value,
+                stock: document.getElementById('edit-stock').value,
+                category: document.getElementById('edit-category').value.trim(),
+                image: document.getElementById('edit-image').value.trim(),
+                description: document.getElementById('edit-description').value.trim()
+            };
+
+            const url = selectedProductEditTargetId ? `/api/products/${selectedProductEditTargetId}` : '/api/products';
+            const method = selectedProductEditTargetId ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify(payload) });
+                if (!res.ok) throw new Error('API server rejected the payload updates.');
+                closeEditorModal();
+                loadAdminWorkspaceInventoryLogs();
+            } catch (e) { alert(e.message); }
+        }
+
+        async function dropInventoryProductItem(id) {
+            if (!confirm('Drop product from showcase tracking array permanently?')) return;
+            try {
+                const res = await fetch(`/api/products/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) loadAdminWorkspaceInventoryLogs();
+            } catch (e) { console.error(e); }
+        }
+
+        // Application Startup Operations Block
+        window.addEventListener('DOMContentLoaded', () => {
+            syncUserNavigationContext();
+            updateCartIconTrackingStatus();
+            navigate('store');
+        });
+    </script>
+</body>
+</html>
